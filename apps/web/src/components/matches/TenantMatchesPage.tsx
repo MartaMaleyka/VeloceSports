@@ -522,7 +522,7 @@ function TenantMatchesContent({ basePath }: TenantMatchesPageProps) {
         )}
         emptyTitle={t('matches.empty')}
         emptyActionLabel={t('matches.create')}
-        onEmptyAction={categories.length > 0 ? openCreate : undefined}
+        onEmptyAction={categories.length > 0 ? handleOpenCreate : undefined}
         filteredEmptyTitle={t('dataView.noResults')}
         filteredEmptyDescription={t('dataView.noResultsDescription')}
         page={page}

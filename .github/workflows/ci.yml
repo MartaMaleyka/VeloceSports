@@ -76,4 +76,6 @@ jobs:
       - name: Validar claves de traducción (es/en)
         run: pnpm --filter @velocesport/i18n test
       - run: pnpm --filter @velocesport/web test
+      - name: Detectar nombres no definidos (tsc)
+        run: pnpm --filter @velocesport/web check:names
       - run: pnpm --filter @velocesport/web build
