@@ -1,9 +1,11 @@
 import type { ResultSetHeader } from 'mysql2/promise';
 import bcrypt from 'bcryptjs';
 import request from 'supertest';
+import { jest } from '@jest/globals';
 import { createApp } from '../src/app.js';
 import { InvoiceStatus, InvoiceType, PlayerStatus } from '@velocesport/shared';
 import { getPool } from '../src/config/db.js';
+import { invoiceRepository } from '../src/repositories/invoice.repository.js';
 import { getTestSeed } from './helpers.js';
 
 const app = createApp();
@@ -162,6 +164,43 @@ describe('Invoice generation v2', () => {
       [academyId, '2025-03-15'],
     );
     expect(Number(rows[0]?.cnt)).toBe(2);
+  });
+
+  it('devuelve conflicto claro (no 500) si dos solicitudes generan la misma factura a la vez', async () => {
+    const slug = `inv-race-${Date.now()}`;
+    const academyId = await createAcademyWithAnniversary({
+      slug,
+      createdAt: '2024-03-15 00:00:00',
+      planId: seed.planId,
+    });
+
+    const payload = { tenantId: academyId, periodYear: 2025, periodMonth: 4 };
+
+    await request(app)
+      .post('/api/platform/invoices')
+      .set('Authorization', `Bearer ${superToken}`)
+      .send(payload)
+      .expect(201);
+
+    // Simula la ventana de carrera: la comprobación previa no ve la factura
+    // que ya existe (otra solicitud se le adelantó), así que el INSERT
+    // choca con la regla única `uk_invoices_tenant_period_type`.
+    const spy = jest
+      .spyOn(invoiceRepository, 'findByTenantPeriodAndType')
+      .mockResolvedValueOnce(null);
+
+    try {
+      const res = await request(app)
+        .post('/api/platform/invoices')
+        .set('Authorization', `Bearer ${superToken}`)
+        .send(payload)
+        .expect(409);
+
+      expect(res.body.success).toBe(false);
+      expect(res.body.code).toBe('CONFLICT');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('suspende academia por factura anual vencida', async () => {
