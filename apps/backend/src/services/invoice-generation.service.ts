@@ -16,7 +16,7 @@ import {
   computePeriodForAnchorMonth,
   type BillingPeriodDates,
 } from './billing-period.service.js';
-import { NotFoundError, ValidationError } from '../types/index.js';
+import { ConflictError, NotFoundError, ValidationError } from '../types/index.js';
 
 export interface GeneratePeriodInvoicesInput {
   tenantId: number;
@@ -181,21 +181,35 @@ export class InvoiceGenerationService {
     }
 
     const amounts = params.build();
-    const invoiceId = await invoiceRepository.create({
-      tenantId: params.tenantId,
-      planId: params.planId,
-      invoiceType: params.invoiceType,
-      amount: amounts.amount,
-      billedPlayerCount: amounts.billedPlayerCount,
-      billedPricePerPlayer: amounts.billedPricePerPlayer,
-      billedAnnualFee: amounts.billedAnnualFee,
-      currency: params.currency,
-      periodStart: params.period.periodStart,
-      periodEnd: params.period.periodEnd,
-      issueDate: params.period.issueDate,
-      dueDate: params.period.dueDate,
-      notes: params.notes,
-    });
+    let invoiceId: number;
+    try {
+      invoiceId = await invoiceRepository.create({
+        tenantId: params.tenantId,
+        planId: params.planId,
+        invoiceType: params.invoiceType,
+        amount: amounts.amount,
+        billedPlayerCount: amounts.billedPlayerCount,
+        billedPricePerPlayer: amounts.billedPricePerPlayer,
+        billedAnnualFee: amounts.billedAnnualFee,
+        currency: params.currency,
+        periodStart: params.period.periodStart,
+        periodEnd: params.period.periodEnd,
+        issueDate: params.period.issueDate,
+        dueDate: params.period.dueDate,
+        notes: params.notes,
+      });
+    } catch (err: unknown) {
+      const mysqlErr = err as { code?: string; sqlMessage?: string };
+      if (
+        mysqlErr.code === 'ER_DUP_ENTRY' &&
+        mysqlErr.sqlMessage?.includes('uk_invoices_tenant_period_type')
+      ) {
+        throw new ConflictError(
+          'Ya se generó una factura para este periodo y tipo (probablemente otra solicitud se adelantó). Recarga para ver la factura existente.',
+        );
+      }
+      throw err;
+    }
 
     const row = await invoiceRepository.findById(invoiceId);
     if (!row) throw new Error('Factura no encontrada tras crear');

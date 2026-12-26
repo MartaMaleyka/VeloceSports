@@ -90,7 +90,7 @@ export { Tooltip, type TooltipProps } from './Tooltip.js';
 export { Spinner, FullPageSpinner, type SpinnerProps, type FullPageSpinnerProps, type SpinnerSize } from './Spinner.js';
 export { Pagination, type PaginationProps } from './Pagination.js';
 export { DateInput, type DateInputProps } from './DateInput.js';
-export { DateRangeInput, type DateRangeInputProps, type DateRange } from './DateRangeInput.js';
+export { DateRangeInput, type DateRangeInputProps, type DateRange as DateInputRange } from './DateRangeInput.js';
 export { ActionButton, type ActionButtonProps } from './ActionButton.js';
 export { BulkAddLink, type BulkAddLinkProps } from './BulkAddLink.js';
 export { LoadingCard, LoadingCardGrid, type LoadingCardProps, type LoadingCardGridProps } from './LoadingCard.js';
